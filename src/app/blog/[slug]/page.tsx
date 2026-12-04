@@ -17,6 +17,7 @@ interface BlogPost {
   tags: string;
   published_at: string;
   author: { name: string };
+  share_url?: string;
 }
 
 async function getPost(slug: string): Promise<BlogPost | null> {
@@ -173,7 +174,10 @@ export default async function BlogPostPage({
                     {post.published_at && <span>{formatDate(post.published_at)}</span>}
                   </div>
 
-                  <ShareButtons title={post.title} />
+                  <ShareButtons
+                    title={post.title}
+                    imageUrl={post.share_url ? `${post.share_url}/imagen.jpg` : undefined}
+                  />
                 </div>
               </div>
 
