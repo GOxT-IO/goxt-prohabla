@@ -176,7 +176,7 @@ export default async function BlogPostPage({
 
                   <ShareButtons
                     title={post.title}
-                    imageUrl={post.share_url ? `${post.share_url}/imagen.jpg` : undefined}
+                    imageUrl={post.share_url ? `${post.share_url}/imagen.jpg?v=2` : undefined}
                   />
                 </div>
               </div>
