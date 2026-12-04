@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { Link2, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,8 @@ interface ShareButtonsProps {
   url?: string;
   className?: string;
   showLabel?: boolean;
+  /** Imagen vertical del artículo (NETGROW: share_url + "/imagen.jpg"). Con ella, Instagram ofrece Historia y Feed. */
+  imageUrl?: string;
 }
 
 const shareItems = [
@@ -68,9 +70,30 @@ function isMobileDevice() {
   );
 }
 
-export default function ShareButtons({ title, url, className, showLabel = true }: ShareButtonsProps) {
+export default function ShareButtons({ title, url, className, showLabel = true, imageUrl }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  const imageFile = useRef<File | null>(null);
+
+  // Se descarga al cargar la página porque el menú de compartir debe abrirse apenas se toca el botón.
+  useEffect(() => {
+    if (!imageUrl || typeof navigator.canShare !== "function" || !isMobileDevice()) return;
+    let cancelled = false;
+    fetch(imageUrl)
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => {
+        if (blob && !cancelled) imageFile.current = new File([blob], "articulo.jpg", { type: "image/jpeg" });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [imageUrl]);
+
+  const showHint = (text: string) => {
+    setHint(text);
+    setTimeout(() => setHint(null), 6000);
+  };
 
   const getUrl = () => url ?? window.location.href;
 
@@ -84,8 +107,21 @@ export default function ShareButtons({ title, url, className, showLabel = true }
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleAppShare = async (appHint: string) => {
+  const handleAppShare = async (label: string, appHint: string) => {
     const shareUrl = getUrl();
+    // Instagram solo ofrece Historia y Feed cuando recibe una imagen (con un enlace, solo Mensajes):
+    // se comparte la imagen del artículo y el enlace queda copiado para el sticker de enlace.
+    const file = imageFile.current;
+    if (label === "Instagram" && file && isMobileDevice() && navigator.canShare?.({ files: [file] })) {
+      navigator.clipboard?.writeText(shareUrl).catch(() => {});
+      try {
+        await navigator.share({ files: [file], title });
+        showHint("El enlace quedó copiado: agrégalo en tu historia con el sticker de enlace.");
+      } catch {
+        // la persona cerró el menú de compartir
+      }
+      return;
+    }
     if (typeof navigator.share === "function" && isMobileDevice()) {
       try {
         await navigator.share({ title, url: shareUrl });
@@ -96,11 +132,10 @@ export default function ShareButtons({ title, url, className, showLabel = true }
     }
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setHint(appHint);
+      showHint(appHint);
     } catch {
-      setHint(`Copia este enlace y pégalo en la app: ${shareUrl}`);
+      showHint(`Copia este enlace y pégalo en la app: ${shareUrl}`);
     }
-    setTimeout(() => setHint(null), 6000);
   };
 
   const btnClass =
@@ -126,7 +161,7 @@ export default function ShareButtons({ title, url, className, showLabel = true }
             key={item.label}
             type="button"
             aria-label={`Compartir en ${item.label}`}
-            onClick={() => handleAppShare(item.hint)}
+            onClick={() => handleAppShare(item.label, item.hint)}
             className={btnClass}
           >
             <Icon icon={item.icon} width={16} height={16} color={item.color} />
