@@ -6,6 +6,9 @@ import { MotionProvider } from "@/components/layout/motion-provider";
 import Script from "next/script";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site-config";
 
+// Etiqueta de Google (propiedad GA4 "Prohabla", cuenta GOxT- Website).
+const GOOGLE_TAG_ID = "GTM-M4GZG8MB";
+
 const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
@@ -61,6 +64,19 @@ export default function RootLayout({
           data-api-key="wk_f8c21837b9b4027d0e1f4e32d87eb2f670dc4ddd2550e7f1"
           strategy="afterInteractive"
         />
+        {process.env.NODE_ENV === "production" && (
+          <>
+            <Script id="google-tag" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+            </Script>
+            <Script
+              src={`https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_ID}`}
+              strategy="afterInteractive"
+            />
+          </>
+        )}
       </body>
     </html>
   );
